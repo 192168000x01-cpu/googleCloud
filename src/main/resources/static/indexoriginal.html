@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Descarga Segura</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; background: #f4f4f4; }
+        .card { background: white; padding: 30px; border-radius: 10px; display: inline-block; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        #barra-fondo { background: #ddd; width: 300px; height: 20px; border-radius: 10px; margin: 20px auto; display: none; }
+        #barra-progreso { background: #28a745; width: 0%; height: 100%; border-radius: 10px; transition: width 0.1s; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Descargador</h1>
+    <button onclick="iniciarDescarga()">Descargar</button>
+    <div id="barra-fondo">
+        <div id="barra-progreso"></div>
+    </div>
+    <p id="status"></p>
+</div>
+
+<script>
+    async function iniciarDescarga() {
+    const status = document.getElementById('status');
+    try {
+        status.innerText = "Conectando con el servidor...";
+
+        // 1. Pedimos el token
+        const respuesta = await fetch('/preparar');
+        if (!respuesta.ok) throw new Error("Error en /preparar: " + respuesta.status);
+
+        // 2. Limpiamos el token de cualquier espacio invisible
+        const token = (await respuesta.text()).trim();
+        console.log("Token recibido:", token);
+
+        // 3. LA LÍNEA CLAVE: Construimos la ruta de descarga
+        // Esto debe coincidir con @GetMapping("/descargar/{token}") en Java
+        status.innerText = "¡Token obtenido! Iniciando descarga...";
+        window.location.href = '/descargar/' + token;
+
+    } catch (error) {
+        status.innerText = "Error: " + error.message;
+        console.error("Detalle:", error);
+    }
+}
+
+</script>
+</body>
+</html>

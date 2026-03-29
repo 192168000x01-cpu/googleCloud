@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Terminal v2.5 | Cloud Protocol</title>
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --dark-bg: #0a0a0a;
+            --terminal-font: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: var(--terminal-font);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Cabecera */
+        #terminal-header {
+            border-bottom: 2px solid var(--neon-green);
+            width: 90%;
+            max-width: 800px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+
+        /* Contenedor de la Barra de Progreso */
+        #progress-container {
+            display: none;
+            width: 90%;
+            max-width: 800px;
+            margin-bottom: 20px;
+            border: 1px solid var(--neon-green);
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        #progress-bar-bg {
+            background: rgba(0, 255, 65, 0.1);
+            height: 20px;
+            width: 100%;
+            position: relative;
+        }
+
+        #progress-bar-fill {
+            background: var(--neon-green);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+
+        /* Lista de Archivos */
+        #lista-archivos {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        .file-item {
+            background: transparent;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            position: relative;
+        }
+
+        .file-item:hover {
+            background-color: var(--neon-green);
+            color: black;
+            font-weight: bold;
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        /* Barra de Estado Inferior */
+        #status-bar {
+            margin-top: 30px;
+            width: 90%;
+            max-width: 800px;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+            font-size: 0.85rem;
+        }
+
+        .blink { animation: blink-anim 1s steps(5, start) infinite; }
+        @keyframes blink-anim { to { visibility: hidden; } }
+
+        .loading-text { color: #ffaa00; }
+    </style>
+</head>
+<body>
+
+<div id="terminal-header">
+    <h1>[ SYSTEM: CYBER-TERMINAL_DRIVE_v2.5 ]</h1>
+    <p>CONEXIÓN: <span class="blink">ESTABLECIDA</span> | ENCRIPTACIÓN: AES-256</p>
+</div>
+
+<div id="progress-container">
+    <div id="progress-bar-bg">
+        <div id="progress-bar-fill"></div>
+    </div>
+    <p id="progress-text" style="margin: 5px 0 0 0; font-size: 0.75rem;">> INICIALIZANDO_EXTRACCIÓN...</p>
+</div>
+
+<div id="lista-archivos">
+    <p class="loading-text">> ESCANEANDO_SECTORES_REMOTOS...</p>
+</div>
+
+<div id="status-bar">
+    <span id="console-msg">> SISTEMA_LISTO_PARA_COMANDOS</span>
+</div>
+
+<script>
+    // Cargar lista al iniciar
+    window.onload = () => {
+        cargarLista();
+    };
+
+    async function cargarLista() {
+        const listaDiv = document.getElementById('lista-archivos');
+        const consoleMsg = document.getElementById('console-msg');
+
+        try {
+            const response = await fetch('/archivos');
+            const archivos = await response.json();
+
+            listaDiv.innerHTML = '';
+
+            if (archivos.length === 0) {
+                listaDiv.innerHTML = '<p>> DIRECTORIO_VACÍO_EN_NUBE</p>';
+                return;
+            }
+
+            archivos.forEach(archivo => {
+                const btn = document.createElement('button');
+                btn.className = 'file-item';
+                btn.innerText = `[ EXE ] >> REMOTE_GET: ${archivo.name}`;
+
+                // Al hacer clic, disparamos la descarga con ID y Nombre
+                btn.onclick = () => iniciarProtocoloDescarga(archivo.id, archivo.name);
+                listaDiv.appendChild(btn);
+            });
+
+            consoleMsg.innerText = `> ${archivos.length} OBJETOS_ENCONTRADOS_EN_DRIVE`;
+        } catch (err) {
+            consoleMsg.innerText = "!! ERROR_CRÍTICO: NO_HAY_RESPUESTA_DEL_SERVIDOR";
+        }
+    }
+
+    async function iniciarProtocoloDescarga(id, nombreReal) {
+        const pContainer = document.getElementById('progress-container');
+        const pFill = document.getElementById('progress-bar-fill');
+        const pText = document.getElementById('progress-text');
+        const consoleMsg = document.getElementById('console-msg');
+
+        try {
+            // Mostrar barra y resetear
+            pContainer.style.display = 'block';
+            pFill.style.width = '10%';
+            pText.innerText = `> SOLICITANDO_ACCESO: ${nombreReal}`;
+
+            // PASO 1: Obtener Token enviando ID y Nombre (con extensión)
+            const url = `/preparar?id=${id}&nombre=${encodeURIComponent(nombreReal)}`;
+            const response = await fetch(url);
+            const token = await response.text();
+
+            pFill.style.width = '50%';
+            pText.innerText = `> ENLAZANDO_CON_GOOGLE_DRIVE: ${token.substring(0,8)}...`;
+
+            // PASO 2: Disparar la descarga real
+            const downloadLink = document.createElement('a');
+            downloadLink.href = `/descargar/${token}`;
+            downloadLink.download = nombreReal; // Refuerzo del nombre en el cliente
+
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+
+            // Finalización visual
+            pFill.style.width = '100%';
+            pText.innerText = `> DESCARGA_INICIADA: VERIFICAR_NAVEGADOR`;
+            consoleMsg.innerText = `> ÚLTIMA_OPERACIÓN: ${nombreReal} DESCARGADO`;
+
+            // Ocultar barra tras 4 segundos
+            setTimeout(() => {
+                pContainer.style.display = 'none';
+                pFill.style.width = '0%';
+            }, 4000);
+
+        } catch (error) {
+            pText.innerText = "!! ERROR_EN_EL_PROTOCOLO_DE_TRANSFERENCIA";
+            pFill.style.backgroundColor = "red";
+            console.error(error);
+        }
+    }
+</script>
+</body>
+</html>
