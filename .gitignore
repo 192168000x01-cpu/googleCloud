@@ -3,6 +3,11 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+/target/
+.idea/
+*.class
+*.json
+application.properties
 
 ### STS ###
 .apt_generated
