@@ -9,6 +9,21 @@ target/
 *.json
 application.properties
 
+# Ignorar carpetas de compilación
+/target/
+/.idea/
+/out/
+
+# IGNORAR SECRETOS (Esto es lo que bloquea el push)
+*.json
+*.properties
+*.key
+*.p12
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
 ### STS ###
 .apt_generated
 .classpath
